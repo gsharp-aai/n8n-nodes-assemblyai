@@ -2305,11 +2305,13 @@ export class AssemblyAi implements INodeType {
 				if (error instanceof Error) {
 					errorMessage = error.message;
 
-					// Check if it's an axios error with response data
-					const axiosError = error as { response?: { data?: Record<string, unknown> } };
-					if (axiosError.response?.data) {
-						const apiError = axiosError.response.data;
-
+					// n8n wraps failed requests in NodeApiError, which keeps the response body in context.data
+					const requestError = error as {
+						response?: { data?: Record<string, unknown> };
+						context?: { data?: Record<string, unknown> };
+					};
+					const apiError = requestError.response?.data ?? requestError.context?.data;
+					if (apiError) {
 						// AssemblyAI API typically returns { error: "message" } or { error: { message: "..." } }
 						if (typeof apiError.error === 'string') {
 							errorMessage = `AssemblyAI API Error: ${apiError.error}`;
